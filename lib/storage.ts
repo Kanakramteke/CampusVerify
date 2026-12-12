@@ -1,14 +1,37 @@
-import { promises as fs } from 'fs';
-import path from 'path';
+
 import { randomUUID, createHash } from 'crypto';
-const dir = () => path.resolve(process.env.STORAGE_DIR || './storage/private');
+import { put, get } from '@vercel/blob';
+
+const allowedExtensions = ['pdf', 'jpg', 'png'];
+
 export async function saveFile(buf: Buffer, ext: string) {
-  await fs.mkdir(dir(), { recursive: true });
+  if (!allowedExtensions.includes(ext)) {
+    throw new Error('Unsupported file extension');
+  }
+
   const key = `${randomUUID()}.${ext}`;
-  await fs.writeFile(path.join(dir(), key), buf);
-  return { key, checksum: createHash('sha256').update(buf).digest('hex') };
+
+  await put(key, buf, {
+    access: 'private',
+    addRandomSuffix: false,
+  });
+
+  return {
+    key,
+    checksum: createHash('sha256').update(buf).digest('hex'),
+  };
 }
+
 export async function readFile(key: string) {
-  if (!/^[a-f0-9-]+\.(pdf|jpg|png)$/.test(key)) throw new Error('bad key');
-  return fs.readFile(path.join(dir(), key));
+  if (!/^[a-f0-9-]+\.(pdf|jpg|png)$/.test(key)) {
+    throw new Error('Bad key');
+  }
+
+  const result = await get(key, { access: 'private' });
+
+  if (!result || result.statusCode !== 200) {
+    throw new Error('File not found');
+  }
+
+  return Buffer.from(await new Response(result.stream).arrayBuffer());
 }

@@ -9,3 +9,5 @@ storage/private/
 dist/
 storage/mail-outbox.log
 *.tsbuildinfo
+.vercel
+.env*
