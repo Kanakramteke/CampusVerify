@@ -1,0 +1,11 @@
+node_modules/
+.next/
+out/
+.env
+.env.*
+!.env.example
+npm-debug.log*
+storage/private/
+dist/
+storage/mail-outbox.log
+*.tsbuildinfo

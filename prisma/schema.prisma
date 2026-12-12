@@ -1,0 +1,324 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  STUDENT
+  TEACHER
+  ADMIN
+}
+
+enum AccountStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppStatus {
+  DRAFT
+  PENDING_TEACHER_REVIEW
+  UNDER_TEACHER_REVIEW
+  CORRECTION_REQUIRED
+  RESUBMITTED
+  PENDING_ADMIN_APPROVAL
+  VERIFIED
+  REJECTED
+}
+
+enum DocStatus {
+  PENDING
+  VERIFIED
+  NEEDS_CORRECTION
+  FLAGGED
+  REJECTED
+}
+
+enum IdStatus {
+  ACTIVE
+  SUSPENDED
+  REVOKED
+}
+
+enum DecisionType {
+  APPROVED
+  REJECTED
+  CORRECTION_REQUESTED
+}
+
+model User {
+  id                 String             @id @default(uuid())
+  fullName           String
+  email              String             @unique
+  collegeId          String?            @unique
+  passwordHash       String
+  role               Role
+  status             AccountStatus      @default(ACTIVE)
+  emailVerifiedAt    DateTime?
+  emailNotifications Boolean            @default(true)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  student            Student?
+  teacher            Teacher?
+  admin              Admin?
+  notifications      Notification[]
+  tokens             AuthToken[]
+  events             ApplicationEvent[]
+  uploads            DocumentVersion[]
+  support            SupportRequest[]
+}
+
+model Admin {
+  id        String          @id @default(uuid())
+  userId    String          @unique
+  user      User            @relation(fields: [userId], references: [id])
+  title     String          @default("Administrator")
+  decisions AdminDecision[]
+}
+
+model Department {
+  id       String                @id @default(uuid())
+  name     String
+  code     String                @unique
+  isActive Boolean               @default(true)
+  courses  Course[]
+  students Student[]
+  teachers Teacher[]
+  mappings ClassTeacherMapping[]
+}
+
+model Course {
+  id            String     @id @default(uuid())
+  departmentId  String
+  department    Department @relation(fields: [departmentId], references: [id])
+  name          String
+  durationYears Int        @default(4)
+  isActive      Boolean    @default(true)
+  students      Student[]
+}
+
+model AcademicSession {
+  id           String                @id @default(uuid())
+  name         String                @unique
+  startDate    DateTime
+  endDate      DateTime
+  isActive     Boolean               @default(true)
+  students     Student[]
+  mappings     ClassTeacherMapping[]
+  applications Application[]
+}
+
+model Student {
+  id               String          @id @default(uuid())
+  userId           String          @unique
+  user             User            @relation(fields: [userId], references: [id])
+  enrollmentNo     String          @unique
+  college          String          @default("KYS Institute of Technology")
+  dob              DateTime?
+  gender           String?
+  bloodGroup       String?
+  phone            String?
+  addressLine      String?
+  city             String?
+  state            String?
+  pincode          String?
+  guardianName     String?
+  guardianRelation String?
+  guardianPhone    String?
+  departmentId     String
+  department       Department      @relation(fields: [departmentId], references: [id])
+  courseId         String
+  course           Course          @relation(fields: [courseId], references: [id])
+  academicYear     Int
+  semester         Int
+  sessionId        String
+  session          AcademicSession @relation(fields: [sessionId], references: [id])
+  application      Application?
+  digitalId        DigitalId?
+  createdAt        DateTime        @default(now())
+
+  @@index([departmentId, academicYear, sessionId])
+}
+
+model Teacher {
+  id           String                @id @default(uuid())
+  userId       String                @unique
+  user         User                  @relation(fields: [userId], references: [id])
+  employeeId   String                @unique
+  departmentId String
+  department   Department            @relation(fields: [departmentId], references: [id])
+  designation  String
+  isActive     Boolean               @default(true)
+  mappings     ClassTeacherMapping[]
+  reviews      DocumentReview[]
+  reports      TeacherReport[]
+}
+
+model ClassTeacherMapping {
+  id              String          @id @default(uuid())
+  teacherId       String
+  teacher         Teacher         @relation(fields: [teacherId], references: [id])
+  departmentId    String
+  department      Department      @relation(fields: [departmentId], references: [id])
+  academicYear    Int
+  sessionId       String
+  session         AcademicSession @relation(fields: [sessionId], references: [id])
+  isActive        Boolean         @default(true)
+  createdByUserId String
+  createdAt       DateTime        @default(now())
+  endedAt         DateTime?
+
+  @@index([departmentId, academicYear, sessionId, isActive])
+}
+
+model Application {
+  id              String             @id @default(uuid())
+  referenceNo     String?            @unique
+  studentId       String             @unique
+  student         Student            @relation(fields: [studentId], references: [id])
+  sessionId       String
+  session         AcademicSession    @relation(fields: [sessionId], references: [id])
+  status          AppStatus          @default(DRAFT)
+  submittedAt     DateTime?
+  cohortTeacherId String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  documents       Document[]
+  events          ApplicationEvent[]
+  reports         TeacherReport[]
+  decisions       AdminDecision[]
+
+  @@index([status])
+  @@index([submittedAt])
+}
+
+model Document {
+  id            String            @id @default(uuid())
+  applicationId String
+  application   Application       @relation(fields: [applicationId], references: [id])
+  type          String
+  required      Boolean           @default(true)
+  status        DocStatus         @default(PENDING)
+  uploadedAt    DateTime?
+  versions      DocumentVersion[]
+
+  @@unique([applicationId, type])
+  @@index([applicationId])
+}
+
+model DocumentVersion {
+  id               String          @id @default(uuid())
+  documentId       String
+  document         Document        @relation(fields: [documentId], references: [id])
+  storageKey       String
+  originalFilename String
+  mimeType         String
+  sizeBytes        Int
+  checksum         String
+  uploadedById     String
+  uploadedBy       User            @relation(fields: [uploadedById], references: [id])
+  versionNumber    Int
+  createdAt        DateTime        @default(now())
+  review           DocumentReview?
+}
+
+model DocumentReview {
+  id         String          @id @default(uuid())
+  versionId  String          @unique
+  version    DocumentVersion @relation(fields: [versionId], references: [id])
+  teacherId  String
+  teacher    Teacher         @relation(fields: [teacherId], references: [id])
+  status     DocStatus
+  remarks    String?
+  reviewedAt DateTime        @default(now())
+}
+
+model TeacherReport {
+  id             String      @id @default(uuid())
+  applicationId  String
+  application    Application @relation(fields: [applicationId], references: [id])
+  teacherId      String
+  teacher        Teacher     @relation(fields: [teacherId], references: [id])
+  summary        String
+  recommendation String
+  submittedAt    DateTime    @default(now())
+}
+
+model AdminDecision {
+  id            String       @id @default(uuid())
+  applicationId String
+  application   Application  @relation(fields: [applicationId], references: [id])
+  adminId       String
+  admin         Admin        @relation(fields: [adminId], references: [id])
+  decision      DecisionType
+  remarks       String?
+  decidedAt     DateTime     @default(now())
+}
+
+model ApplicationEvent {
+  id            String      @id @default(uuid())
+  applicationId String
+  application   Application @relation(fields: [applicationId], references: [id])
+  actorUserId   String?
+  actor         User?       @relation(fields: [actorUserId], references: [id])
+  actorRole     String?
+  type          String
+  fromStatus    AppStatus?
+  toStatus      AppStatus?
+  message       String
+  documentId    String?
+  createdAt     DateTime    @default(now())
+
+  @@index([applicationId, createdAt])
+}
+
+model Notification {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  title     String
+  message   String
+  link      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+}
+
+model DigitalId {
+  id            String    @id @default(uuid())
+  studentId     String    @unique
+  student       Student   @relation(fields: [studentId], references: [id])
+  applicationId String    @unique
+  publicId      String    @unique
+  qrTokenHash   String    @unique
+  qrVersion     Int       @default(1)
+  issuedAt      DateTime  @default(now())
+  expiresAt     DateTime?
+  status        IdStatus  @default(ACTIVE)
+  revokedAt     DateTime?
+  reason        String?
+}
+
+model AuthToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id])
+  tokenHash String    @unique
+  purpose   String
+  expiresAt DateTime
+  usedAt    DateTime?
+}
+
+model SupportRequest {
+  id        String   @id @default(uuid())
+  userId    String?
+  user      User?    @relation(fields: [userId], references: [id])
+  subject   String
+  message   String
+  status    String   @default("OPEN")
+  createdAt DateTime @default(now())
+}

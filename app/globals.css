@@ -1,0 +1,33 @@
+@tailwind base; @tailwind components; @tailwind utilities;
+:root { --c-white:#FFFFFF; --c-soft:#F7F7F7; --c-mute:#B0BEC5; --c-slate:#455A64; --c-ink:#263238; }
+html { background:var(--c-soft); }
+@layer base {
+  body { @apply bg-soft text-ink antialiased font-sans; background-color:transparent; position:relative; isolation:isolate; }
+  body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:linear-gradient(rgba(255,255,255,.72), rgba(255,255,255,.72)), url('/images/campus-background.jpg') center / cover no-repeat; }
+  h1,h2,h3 { @apply text-ink tracking-tight; }
+  :focus-visible { @apply outline outline-2 outline-offset-2 outline-slate2; }
+}
+@layer components {
+  .card { @apply bg-white border border-mute/60 rounded-lg shadow-sm; }
+  .btn { @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2 text-sm font-medium transition disabled:opacity-60; }
+  .btn-primary { @apply bg-ink text-white hover:bg-slate2; }
+  .btn-secondary { @apply bg-white border border-slate2 text-slate2 hover:bg-soft; }
+  .btn-danger { @apply bg-white border border-ink text-ink hover:bg-ink hover:text-white; }
+  .input { @apply w-full rounded-md border border-mute bg-white px-3 py-2 text-sm text-ink placeholder:text-slate2/60; }
+  .label { @apply block text-xs font-semibold text-slate2 mb-1; }
+  .th { @apply text-left text-xs font-semibold uppercase tracking-wide text-slate2 px-4 py-3 bg-soft border-b border-mute/60; }
+  .td { @apply px-4 py-3 text-sm border-b border-mute/40 align-top; }
+}
+@media print { header, aside, nav, .no-print { display:none !important; } body { background:#fff; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.script { font-family: 'Segoe Script','Brush Script MT','Snell Roundhand',cursive; font-style: italic; }
+.page-bg { background: radial-gradient(1200px 500px at 85% -10%, rgba(176,190,197,.35), transparent 60%), rgba(255,255,255,.3); }
+
+/* Digital ID card: keep colours/images when printing or saving as PDF */
+.id-card, .id-card * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+@media print {
+  @page { size: A4 landscape; margin: 12mm; }
+  .id-card { box-shadow: none !important; max-width: 640px !important; margin: 0 auto !important; break-inside: avoid; }
+}
+.id-actions { display: flex; align-items: center; gap: 0.5rem; }
+.id-actions .id-pill, .id-actions .btn { height: 2.5rem; padding: 0 1rem; display: inline-flex; align-items: center; justify-content: center; border-radius: 0.375rem; font-size: 0.875rem; font-weight: 500; line-height: 1; }

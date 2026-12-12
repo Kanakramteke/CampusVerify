@@ -1,0 +1,12 @@
+import { prisma } from '@/lib/db';
+import { ActionForm } from '@/components/ActionForm';
+import { endMapping, saveMapping } from '@/lib/actions/admin';
+import { PageHeader, Select } from '@/components/ui';
+import { fmtDate } from '@/lib/utils';
+export const dynamic = 'force-dynamic';
+export default async function Page() {
+  const [sessions, deps, teachers, maps] = await Promise.all([prisma.academicSession.findMany(), prisma.department.findMany({ where: { isActive: true } }), prisma.teacher.findMany({ where: { isActive: true }, include: { user: true, department: true } }), prisma.classTeacherMapping.findMany({ include: { teacher: { include: { user: true } }, department: true, session: true }, orderBy: [{ isActive: 'desc' }, { createdAt: 'desc' }] })]);
+  return (<><PageHeader title="Class teacher management" sub="One active class teacher per department + year + session. They review every student of that cohort." />
+    <ActionForm action={saveMapping} submitLabel="Save mapping" className="card p-5 grid sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end mb-6"><Select label="Session" name="sessionId" options={sessions.map((s) => ({ value: s.id, label: s.name }))} /><Select label="Department" name="departmentId" options={deps.map((d) => ({ value: d.id, label: d.code }))} /><Select label="Year" name="academicYear" options={[1, 2, 3, 4].map((y) => ({ value: y, label: `Year ${y}` }))} /><Select label="Teacher (same department)" name="teacherId" options={teachers.map((t) => ({ value: t.id, label: `${t.user.fullName} (${t.department.code})` }))} /></ActionForm>
+    <div className="card overflow-x-auto"><table className="w-full"><thead><tr>{['Session', 'Dept', 'Year', 'Class teacher', 'Since', 'State', ''].map((h) => <th key={h} className="th">{h}</th>)}</tr></thead><tbody>{maps.map((m) => <tr key={m.id}><td className="td">{m.session.name}</td><td className="td">{m.department.code}</td><td className="td">{m.academicYear}</td><td className="td">{m.teacher.user.fullName}</td><td className="td">{fmtDate(m.createdAt)}{m.endedAt && ` → ${fmtDate(m.endedAt)}`}</td><td className="td">{m.isActive ? 'Active' : 'Ended'}</td><td className="td">{m.isActive && <ActionForm action={endMapping} submitLabel="End" variant="secondary" confirmText="End this mapping? Students in the cohort will have no reviewer until a new one is set."><input type="hidden" name="id" value={m.id} /></ActionForm>}</td></tr>)}</tbody></table></div></>);
+}
