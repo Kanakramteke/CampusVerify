@@ -19,7 +19,7 @@ export function ProfileGrid({ s }: { s: FullStudent }) {
   const rows: [string, string][] = [['Name', s.user.fullName], ['Email', s.user.email], ['Enrollment no.', s.enrollmentNo], ['College', s.college], ['Department', s.department.name], ['Course', s.course.name], ['Year / Semester', `${ordinal(s.academicYear)} year / Sem ${s.semester}`], ['Session', s.session.name], ['Date of birth', fmtDate(s.dob)], ['Gender', s.gender ?? '—'], ['Phone', s.phone ?? '—'], ['Address', [s.addressLine, s.city, s.state, s.pincode].filter(Boolean).join(', ') || '—'], ['Guardian', `${s.guardianName ?? '—'} (${s.guardianRelation ?? '—'}) ${s.guardianPhone ?? ''}`]];
   return (<dl className="grid sm:grid-cols-2 gap-x-8 gap-y-3 text-sm">{rows.map(([k, v]) => (<div key={k}><dt className="text-xs text-slate2">{k}</dt><dd className="font-medium">{v}</dd></div>))}</dl>);
 }
-export function DocTable({ docs }: { docs: FullStudent['application'] extends infer A ? NonNullable<A>['documents'] : never }) {
+export function DocTable({ docs }: { docs: NonNullable<FullStudent['application']>['documents'] }) {
   return (
     <div className="card overflow-x-auto"><table className="w-full"><thead><tr><th className="th">Document</th><th className="th">File</th><th className="th">Status</th><th className="th">Remarks</th></tr></thead><tbody>
       {docs.map((d) => { const v = d.versions[0]; return (
