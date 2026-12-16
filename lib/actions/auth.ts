@@ -52,9 +52,6 @@ export async function registerStudent(fd: FormData) {
     const a = await tx.application.create({ data: { studentId: s.id, sessionId: d.sessionId } });
     await tx.document.createMany({ data: DOC_TYPES.map((t) => ({ applicationId: a.id, type: t.type, required: t.required })) });
     await tx.applicationEvent.create({ data: { applicationId: a.id, actorUserId: u.id, actorRole: 'STUDENT', type: 'CREATED', toStatus: 'DRAFT', message: 'Account and draft application created.' } });
-    const raw = randomToken();
-    await tx.authToken.create({ data: { userId: u.id, tokenHash: sha256(raw), purpose: 'VERIFY_EMAIL', expiresAt: new Date(Date.now() + 48 * 3600_000) } });
-    await sendMail(email, 'Verify your KYS email', `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${raw}`);
     return u;
   });
   await createSession(user.id, 'STUDENT');
@@ -99,9 +96,6 @@ export async function createAccount(fd: FormData) {
   if (await prisma.user.findUnique({ where: { email } })) return fail('An account with this email already exists.');
   const user = await prisma.$transaction(async (tx) => {
     const u = await tx.user.create({ data: { fullName: d.fullName, email, passwordHash: await bcrypt.hash(d.password, 10), role: 'STUDENT' } });
-    const raw = randomToken();
-    await tx.authToken.create({ data: { userId: u.id, tokenHash: sha256(raw), purpose: 'VERIFY_EMAIL', expiresAt: new Date(Date.now() + 48 * 3600_000) } });
-    await sendMail(email, 'Verify your KYS email', `${process.env.APP_URL || 'http://localhost:3000'}/verify-email?token=${raw}`);
     return u;
   });
   await createSession(user.id, 'STUDENT');
